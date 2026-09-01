@@ -23,20 +23,10 @@ function parseThemeMode(output) {
   return value === "light" || value === "dark" ? value : ""
 }
 
-function parseGtkThemeOutput(output) {
-  var value = trim(output)
-  var match = value.match(/^['"](Adwaita(?:-dark)?)['"]$/)
-  return match ? match[1] : ""
-}
-
 function gtkThemeForPreference(preference) {
   if (preference === "prefer-light") return "Adwaita"
   if (preference === "prefer-dark") return "Adwaita-dark"
   return ""
-}
-
-function managedGtkTheme(theme) {
-  return theme === "Adwaita" || theme === "Adwaita-dark"
 }
 
 function validAppearanceMode(value) {
@@ -386,9 +376,7 @@ if (typeof module !== "undefined") {
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
     parseGsettingsOutput: parseGsettingsOutput,
     parseThemeMode: parseThemeMode,
-    parseGtkThemeOutput: parseGtkThemeOutput,
     gtkThemeForPreference: gtkThemeForPreference,
-    managedGtkTheme: managedGtkTheme,
     validAppearanceMode: validAppearanceMode,
     preferenceToMode: preferenceToMode,
     validCoordinates: validCoordinates,

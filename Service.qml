@@ -38,7 +38,6 @@ Item {
   property string preferenceTarget: ""
   property string verificationPreference: ""
   property bool probeAfterWrite: false
-  property string gtkThemeTarget: ""
   property string pendingGtkThemePreference: ""
   property bool preferenceRetryExhausted: false
   property int preferenceRetryCount: 0
@@ -183,18 +182,22 @@ Item {
   function requestGtkTheme(preference) {
     var target = NightMan.gtkThemeForPreference(preference)
     if (target === "") return
-    if (gtkThemeProbe.running || setGtkThemeProc.running) {
+    if (gtkThemeSyncProc.running) {
       root.pendingGtkThemePreference = preference
       return
     }
-    root.gtkThemeTarget = target
-    gtkThemeProbe.running = true
+    // Match Omarchy's Adwaita behavior without replacing a user-selected GTK theme.
+    gtkThemeSyncProc.command = ["sh", "-c",
+      "current=$(gsettings get org.gnome.desktop.interface gtk-theme) || exit 0; " +
+      "case \"$current\" in \"'Adwaita'\"|\"'Adwaita-dark'\") " +
+      "exec gsettings set org.gnome.desktop.interface gtk-theme \"$1\";; esac",
+      "nightman-gtk-sync", target]
+    gtkThemeSyncProc.running = true
   }
 
   function finishGtkThemeSync() {
     var queued = root.pendingGtkThemePreference
     root.pendingGtkThemePreference = ""
-    root.gtkThemeTarget = ""
     if (queued !== "") Qt.callLater(function() { root.requestGtkTheme(queued) })
   }
 
@@ -314,6 +317,7 @@ Item {
     if (value === root.appearanceMode) {
       if (value === "follow") { root.followThemeApplied = false; applyCurrentThemePreference() }
       else if (value === "auto" && root.overrideActive) root.clearOverride(true)
+      else root.evaluate()
       return true
     }
     if (value !== "auto") clearOverride(false)
@@ -644,23 +648,7 @@ Item {
   }
 
   Process {
-    id: gtkThemeProbe
-    property string observedTheme: ""
-    command: ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"]
-    stdout: StdioCollector { waitForEnd: true; onStreamFinished: gtkThemeProbe.observedTheme = NightMan.parseGtkThemeOutput(text) }
-    onRunningChanged: if (running) observedTheme = ""
-    onExited: function(exitCode) {
-      if (exitCode === 0 && NightMan.managedGtkTheme(observedTheme) && observedTheme !== root.gtkThemeTarget) {
-        setGtkThemeProc.command = ["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", root.gtkThemeTarget]
-        setGtkThemeProc.running = true
-      } else {
-        root.finishGtkThemeSync()
-      }
-    }
-  }
-
-  Process {
-    id: setGtkThemeProc
+    id: gtkThemeSyncProc
     onExited: function() { root.finishGtkThemeSync() }
   }
 

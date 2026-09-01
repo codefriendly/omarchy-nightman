@@ -38,6 +38,8 @@ Item {
   property string preferenceTarget: ""
   property string verificationPreference: ""
   property bool probeAfterWrite: false
+  property string gtkThemeTarget: ""
+  property string pendingGtkThemePreference: ""
   property bool preferenceRetryExhausted: false
   property int preferenceRetryCount: 0
   property bool themeApplyPending: false
@@ -155,6 +157,7 @@ Item {
       root.preferenceTarget = ""
       root.preferenceRetryCount = 0
       root.preferenceRetryExhausted = false
+      root.requestGtkTheme(preference)
       if (root.appearanceMode === "follow") {
         root.followThemeApplied = true
         root.themeApplyPending = false
@@ -175,6 +178,24 @@ Item {
     root.pendingPreference = ""
     setPreferenceProc.command = ["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", preference]
     setPreferenceProc.running = true
+  }
+
+  function requestGtkTheme(preference) {
+    var target = NightMan.gtkThemeForPreference(preference)
+    if (target === "") return
+    if (gtkThemeProbe.running || setGtkThemeProc.running) {
+      root.pendingGtkThemePreference = preference
+      return
+    }
+    root.gtkThemeTarget = target
+    gtkThemeProbe.running = true
+  }
+
+  function finishGtkThemeSync() {
+    var queued = root.pendingGtkThemePreference
+    root.pendingGtkThemePreference = ""
+    root.gtkThemeTarget = ""
+    if (queued !== "") Qt.callLater(function() { root.requestGtkTheme(queued) })
   }
 
   function schedulePreferenceRetry(preference) {
@@ -212,6 +233,7 @@ Item {
         root.preferenceRetryCount = 0
         root.preferenceRetryExhausted = false
         root.lastError = ""
+        if (queued === "" || queued === observed) root.requestGtkTheme(completed)
         if (root.appearanceMode === "follow" && NightMan.modeToPreference(root.themeMode) === completed) {
           root.followThemeApplied = true
           root.themeApplyPending = false
@@ -619,6 +641,27 @@ Item {
     stdout: StdioCollector { waitForEnd: true; onStreamFinished: preferenceProbe.observedPreference = NightMan.parseGsettingsOutput(text) }
     onRunningChanged: if (running) observedPreference = ""
     onExited: function(exitCode) { root.handlePreferenceProbe(exitCode, observedPreference) }
+  }
+
+  Process {
+    id: gtkThemeProbe
+    property string observedTheme: ""
+    command: ["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"]
+    stdout: StdioCollector { waitForEnd: true; onStreamFinished: gtkThemeProbe.observedTheme = NightMan.parseGtkThemeOutput(text) }
+    onRunningChanged: if (running) observedTheme = ""
+    onExited: function(exitCode) {
+      if (exitCode === 0 && NightMan.managedGtkTheme(observedTheme) && observedTheme !== root.gtkThemeTarget) {
+        setGtkThemeProc.command = ["gsettings", "set", "org.gnome.desktop.interface", "gtk-theme", root.gtkThemeTarget]
+        setGtkThemeProc.running = true
+      } else {
+        root.finishGtkThemeSync()
+      }
+    }
+  }
+
+  Process {
+    id: setGtkThemeProc
+    onExited: function() { root.finishGtkThemeSync() }
   }
 
   Process {

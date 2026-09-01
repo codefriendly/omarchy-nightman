@@ -6,13 +6,13 @@ NightMan manages light and dark appearance on Omarchy. It can follow your Omarch
 
 ![NightMan preview](preview.png)
 
-NightMan changes only the following setting:
+NightMan changes the standard system color preference:
 
 ```text
 org.gnome.desktop.interface color-scheme
 ```
 
-It does not change your Omarchy theme, wallpaper, GTK theme, icons, or Night Light. Everything runs inside the Omarchy shell as a Quattro plugin—there is no systemd service.
+To match Omarchy's native behavior, it also switches `gtk-theme` between `Adwaita` and `Adwaita-dark`. If you use any other GTK theme, NightMan leaves it unchanged. It does not change your Omarchy theme, wallpaper, icons, or Night Light. Everything runs inside the Omarchy shell as a Quattro plugin—there is no systemd service.
 
 ## Install
 

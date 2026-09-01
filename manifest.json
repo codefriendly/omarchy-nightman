@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "codefriendly.nightman",
   "name": "NightMan",
-  "version": "1.1.0",
+  "version": "1.0.0",
   "author": "codefriendly",
   "description": "Control light and dark mode independently of your Omarchy theme. Switch manually, follow the theme, use sunrise and sunset, or set a fixed schedule.",
   "kinds": [

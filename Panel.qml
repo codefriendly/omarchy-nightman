@@ -138,7 +138,7 @@ Panel {
 
   function startGeocode() {
     geocodeActiveQuery = geocodePendingQuery
-    geocodeProc.command = ["curl", "-fsS", "--max-time", "5",
+    geocodeProc.command = ["curl", "-fsS", "--max-time", "5", "--max-filesize", "262144",
       "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(geocodeActiveQuery) + "&count=5&language=en&format=json"]
     geocodeProc.running = true
   }
@@ -276,6 +276,7 @@ Panel {
             iconSize: Style.font.displayLarge
             iconComponent: Component {
               Text {
+                textFormat: Text.PlainText
                 text: root.nightMan && root.nightMan.mode === "light" ? "☀" : "☾"
                 color: root.bar.foreground
                 font.family: root.bar.fontFamily
@@ -304,6 +305,7 @@ Panel {
             spacing: Style.spacing.labelGap
 
             Text {
+              textFormat: Text.PlainText
               text: root.selectedDayNight === "light" ? "DAY MODE" : "NIGHT MODE"
               color: Qt.darker(root.bar.foreground, 1.4)
               font.family: root.bar.fontFamily
@@ -361,7 +363,6 @@ Panel {
             InfoRow { label: "Schedule"; value: root.sourceLabel() }
             InfoRow { label: "Location"; value: root.nightMan ? root.nightMan.activeLocationName : "—" }
             InfoRow { label: "Next"; value: root.nextTransitionLabel() }
-            OpenMeteoAttribution { visible: root.nightMan && root.nightMan.scheduleSource === "sun" }
           }
 
           PanelSeparator { foreground: root.bar.foreground }
@@ -373,6 +374,7 @@ Panel {
           }
 
           Text {
+            textFormat: Text.PlainText
             visible: root.nightMan && !root.nightMan.scheduleActive
             width: parent.width
             text: "Used when Appearance is set to Auto."
@@ -394,6 +396,7 @@ Panel {
           }
 
           Text {
+            textFormat: Text.PlainText
             visible: root.selectedBehavior === "automatic"
             width: parent.width
             text: "Uses your Omarchy Weather location when set; otherwise uses approximate IP location."
@@ -409,6 +412,7 @@ Panel {
             spacing: Style.space(8)
 
             Text {
+              textFormat: Text.PlainText
               width: parent.width
               text: root.locationDraft
                 ? "Chosen location: " + root.locationDraft.name + ". Search below to replace it."
@@ -506,6 +510,7 @@ Panel {
           }
 
           Text {
+            textFormat: Text.PlainText
             visible: root.formError !== ""
             width: parent.width
             text: root.formError
@@ -516,6 +521,7 @@ Panel {
           }
 
           Text {
+            textFormat: Text.PlainText
             visible: root.nightMan && root.nightMan.lastError !== ""
             width: parent.width
             text: root.nightMan ? root.nightMan.lastError : ""
@@ -523,6 +529,10 @@ Panel {
             font.family: root.bar.fontFamily
             font.pixelSize: Style.font.bodySmall
             wrapMode: Text.WordWrap
+          }
+
+          OpenMeteoAttribution {
+            visible: root.nightMan && root.nightMan.scheduleSource === "sun"
           }
         }
       }
@@ -577,6 +587,7 @@ Panel {
     width: parent.width
     spacing: Style.space(8)
     Text {
+      textFormat: Text.PlainText
       id: infoLabel
       text: label
       color: root.bar.foreground
@@ -586,6 +597,7 @@ Panel {
     }
     Item { width: Style.space(4); height: 1 }
     Text {
+      textFormat: Text.PlainText
       width: Math.max(0, parent.width - infoLabel.implicitWidth - parent.spacing * 2 - Style.space(4))
       text: value
       color: root.bar.foreground
@@ -618,6 +630,7 @@ Panel {
     property alias inputControl: input
     spacing: Style.spacing.labelGap
     Text {
+      textFormat: Text.PlainText
       text: label.toUpperCase()
       color: Qt.darker(root.bar.foreground, 1.4)
       font.family: root.bar.fontFamily

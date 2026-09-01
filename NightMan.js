@@ -152,9 +152,10 @@ function automaticLocationCandidate(weather, cached, saved) {
 function parseGeocodingResults(raw) {
   try {
     var data = JSON.parse(String(raw || "{}"))
-    var results = data.results || []
+    var results = Array.isArray(data.results) ? data.results : []
     var output = []
-    for (var i = 0; i < results.length; i++) {
+    var count = Math.min(results.length, 5)
+    for (var i = 0; i < count; i++) {
       var item = results[i]
       var location = normalizedLocation(item)
       if (!location || !item.name) continue
@@ -173,7 +174,7 @@ function parseForecastResponse(raw) {
     var data = JSON.parse(String(raw || "{}"))
     var daily = data.daily
     if (!daily || !daily.time || !daily.sunrise || !daily.sunset) return null
-    var count = Math.min(daily.time.length, daily.sunrise.length, daily.sunset.length)
+    var count = Math.min(daily.time.length, daily.sunrise.length, daily.sunset.length, 7)
     var days = []
     for (var i = 0; i < count; i++) {
       var sunrise = parseDate(daily.sunrise[i])

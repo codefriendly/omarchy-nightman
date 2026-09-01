@@ -569,7 +569,7 @@ Item {
       + "?latitude=" + encodeURIComponent(String(root.location.latitude))
       + "&longitude=" + encodeURIComponent(String(root.location.longitude))
       + "&daily=sunrise,sunset&forecast_days=7&timeformat=unixtime&timezone=auto"
-    forecastProc.command = ["curl", "-fsS", "--max-time", "8", url]
+    forecastProc.command = ["curl", "-fsS", "--max-time", "8", "--max-filesize", "262144", url]
     forecastProc.running = true
   }
 
@@ -627,7 +627,7 @@ Item {
 
   Process {
     id: ensureDirProc
-    command: ["install", "-d", "-m", "0700", root.stateDir]
+    command: ["install", "-d", "-m", "0700", "--", root.stateDir]
     onExited: function(exitCode) {
       root.stateLoadStarted = true
       if (exitCode !== 0) root.lastError = "Unable to create NightMan state directory"
@@ -707,7 +707,7 @@ Item {
     id: locationProc
     property bool responseAccepted: false
     property bool superseded: false
-    command: ["curl", "-fsS", "--max-time", "6",
+    command: ["curl", "-fsS", "--max-time", "6", "--max-filesize", "65536",
       "https://ipwho.is/?fields=success,message,city,region,country,latitude,longitude"]
     stdout: StdioCollector {
       waitForEnd: true

@@ -1,4 +1,6 @@
 const assert = require("assert")
+const fs = require("fs")
+const path = require("path")
 const NightMan = require("../NightMan.js")
 
 function iso(value) { return new Date(value).toISOString() }
@@ -47,6 +49,29 @@ assert.strictEqual(NightMan.parseSettings('{}').appearanceMode, "auto")
 assert.deepStrictEqual(NightMan.parseIpWhoResponse('{"success":true,"latitude":30.4,"longitude":-97.6,"city":"Pflugerville","region":"Texas","country":"United States"}'), {
   latitude: 30.4, longitude: -97.6, name: "Pflugerville, Texas, United States"
 })
+const hostileLocationName = '<img src="https://attacker.invalid/probe">'
+const hostileLocation = NightMan.parseIpWhoResponse(JSON.stringify({
+  success: true,
+  latitude: 30.4,
+  longitude: -97.6,
+  city: hostileLocationName,
+  region: "",
+  country: ""
+}))
+assert.strictEqual(hostileLocation.name, hostileLocationName)
+
+// Network-derived values remain data, so every Text item must declare its rendering mode.
+const panelSource = fs.readFileSync(path.join(__dirname, "..", "Panel.qml"), "utf8")
+const serviceSource = fs.readFileSync(path.join(__dirname, "..", "Service.qml"), "utf8")
+const textItemCount = (panelSource.match(/\bText\s*\{/g) || []).length
+const explicitTextFormatCount = (panelSource.match(/textFormat:\s*Text\.(?:PlainText|StyledText|RichText|MarkdownText)/g) || []).length
+assert.strictEqual(explicitTextFormatCount, textItemCount)
+assert.strictEqual((panelSource.match(/textFormat:\s*Text\.PlainText/g) || []).length, textItemCount - 1)
+assert.strictEqual((panelSource.match(/textFormat:\s*Text\.StyledText/g) || []).length, 1)
+assert.strictEqual((panelSource.match(/--max-filesize/g) || []).length, 1)
+assert.strictEqual((serviceSource.match(/--max-filesize/g) || []).length, 2)
+assert.match(serviceSource, /command:\s*\["install", "-d", "-m", "0700", "--", root\.stateDir\]/)
+
 assert.strictEqual(NightMan.parseIpWhoResponse('{"success":false,"message":"Rate limit exceeded"}'), null)
 assert.strictEqual(NightMan.validCoordinates(null, 0), false)
 assert.strictEqual(NightMan.validCoordinates("", 0), false)
@@ -54,6 +79,15 @@ assert.strictEqual(NightMan.validCoordinates(false, 0), false)
 assert.deepStrictEqual(NightMan.parseWeatherLocation('{"name":"Oslo","latitude":59.9,"longitude":10.7}'), {
   latitude: 59.9, longitude: 10.7, name: "Oslo"
 })
+assert.strictEqual(NightMan.parseWeatherLocation(JSON.stringify({
+  name: hostileLocationName,
+  latitude: 59.9,
+  longitude: 10.7
+})).name, hostileLocationName)
+assert.strictEqual(NightMan.parseSettings(JSON.stringify({
+  scheduleMode: "location",
+  location: { name: hostileLocationName, latitude: 59.9, longitude: 10.7 }
+})).location.name, hostileLocationName)
 assert.strictEqual(NightMan.parseWeatherLocation('{"latitude":"nan","longitude":10}'), null)
 const weatherLocation = { latitude: 1, longitude: 2, name: "Weather" }
 const cachedLocation = { latitude: 3, longitude: 4, name: "Cached" }
@@ -76,6 +110,13 @@ assert.deepStrictEqual(NightMan.normalizeSettings({
 assert.deepStrictEqual(NightMan.parseGeocodingResults('{"results":[{"name":"Oslo","admin1":"Oslo","country":"Norway","latitude":59.9,"longitude":10.7},{"name":"Bad","latitude":200,"longitude":0}]}'), [
   { latitude: 59.9, longitude: 10.7, name: "Oslo, Oslo, Norway" }
 ])
+assert.strictEqual(NightMan.parseGeocodingResults(JSON.stringify({
+  results: [{ name: hostileLocationName, admin1: "", country: "", latitude: 59.9, longitude: 10.7 }]
+}))[0].name, hostileLocationName)
+const oversizedGeocodingResults = Array.from({ length: 20 }, function(_, index) {
+  return { name: "City " + index, latitude: 10 + index, longitude: 20 + index }
+})
+assert.strictEqual(NightMan.parseGeocodingResults(JSON.stringify({ results: oversizedGeocodingResults })).length, 5)
 
 const forecast = NightMan.parseForecastResponse(JSON.stringify({
   timezone: "America/New_York",
@@ -87,6 +128,16 @@ const forecast = NightMan.parseForecastResponse(JSON.stringify({
 }))
 assert.strictEqual(forecast.days.length, 2)
 assert.strictEqual(forecast.timezone, "America/New_York")
+const forecastBase = 1719792000
+const oversizedForecast = NightMan.parseForecastResponse(JSON.stringify({
+  timezone: "UTC",
+  daily: {
+    time: Array.from({ length: 20 }, function(_, index) { return forecastBase + index * 86400 }),
+    sunrise: Array.from({ length: 20 }, function(_, index) { return forecastBase + index * 86400 + 21600 }),
+    sunset: Array.from({ length: 20 }, function(_, index) { return forecastBase + index * 86400 + 64800 })
+  }
+}))
+assert.strictEqual(oversizedForecast.days.length, 7)
 
 const schedule = {
   days: [{
@@ -143,6 +194,11 @@ const cached = NightMan.parseCache(JSON.stringify({
   schedule: schedule
 }))
 assert.strictEqual(cached.location.name, "Here")
+assert.strictEqual(NightMan.parseCache(JSON.stringify({
+  location: { latitude: 1, longitude: 2, name: hostileLocationName },
+  locationSource: "weather",
+  schedule: schedule
+})).location.name, hostileLocationName)
 assert.strictEqual(cached.locationSource, "weather")
 assert.strictEqual(cached.schedule.days.length, 2)
 assert.strictEqual(NightMan.sameLocation({ latitude: 1, longitude: 2 }, { latitude: "1", longitude: "2" }), true)
